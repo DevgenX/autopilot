@@ -33,6 +33,9 @@ MIN_ASK_GAP = 0.08  # seconds between two questions
 # overrides it, e.g. to evaluate a newer version
 JEV_MODEL = "jev-1.13.0"
 JEV_TIMEOUT = 1.5
+# TypeSafe turns on images and Box questions only for requests carrying this header; text-only requests ignore it
+# (docs.typesafe.ai/images)
+JEV_HEADERS = {"TypeSafe-Danger-Zone-Images": "true"}
 KEEPALIVE = 120.0  # seconds an idle connection to Jev is kept
 WARM_EVERY = 15.0  # seconds Jev may be idle before a keep-warm call
 WARM_POLL = 1.0
@@ -79,7 +82,7 @@ def jev_client(warm=True):
     http = httpx2.Client(timeout=1.0, limits=httpx2.Limits(keepalive_expiry=KEEPALIVE),
                          event_hooks={"request": [lambda request: used.__setitem__(0, time.monotonic())]})
     client = TypeSafeClient(timeout=1.0, retry=RetryPolicy(max_retries=1, backoff_initial=0.05, timeout=JEV_TIMEOUT),
-                            http_client=http, compression=False, model=jev_model())
+                            http_client=http, compression=False, model=jev_model(), headers=JEV_HEADERS)
     if warm:
         threading.Thread(target=_keep_warm, args=(weakref.ref(client), http, used), name="jev-warm",
                          daemon=True).start()
